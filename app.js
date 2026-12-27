@@ -298,8 +298,7 @@ function startSession(cards, mode) {
 }
 
 function advance(record, rating, day) {
-  const streak = rating === 'again' ? 0 : rating === 'hard' ? Math.max(0, (record?.streak || 0) - 1) :
-    Math.min(intervals.length, (record?.streak || 0) + 1);
+  const streak = rating === 'good' ? Math.min(intervals.length, (record?.streak || 0) + 1) : 0;
   const interval = rating === 'again' ? 1 : rating === 'hard' ? 2 : intervals[streak - 1];
   return { streak, interval, due: addDays(day, interval), count: (record?.count || 0) + 1, updated: Date.now() };
 }
