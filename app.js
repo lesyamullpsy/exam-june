@@ -98,6 +98,14 @@ function answer(card) {
     ${card.caveat ? `<aside class="note">${ref || esc(card.caveat)}</aside>` : ''}
     <p class="meta">${source(card)}</p>`;
 }
+function fullAnswer(card, inExam = false) {
+  const paragraphs = FULL_ANSWERS[card.id];
+  if (!paragraphs) return '';
+  return `<details class="full-answer" ${inExam ? `data-exam-full="${card.id}" ${exam.fullAnswers.has(card.id) ? 'open' : ''}` : ''}>
+    <summary>Развёрнутый ответ</summary>
+    <div class="full-answer-text">${paragraphs.map(paragraph => `<p>${esc(paragraph)}</p>`).join('')}</div>
+  </details>`;
+}
 function head(title, subtitle) {
   return `<div class="page-head"><h1>${title}</h1><p class="lede">${subtitle}</p></div>`;
 }
@@ -161,12 +169,14 @@ function cardDetails(card) {
   return `<details class="question" id="card-${card.id}">
     <summary>${card.cloze ? 'Вопрос ' + card.id.split('.')[1] : 'Кейс'} · ${esc(card.name)}</summary>
     <p class="prompt">${esc(card.prompt)}</p>
+    ${fullAnswer(card)}
+    ${card.cloze ? '<h3 class="recall-heading">Короткий конспект</h3>' : ''}
     ${answer(card)}
     <button class="btn light" data-single="${card.id}">Попробовать по памяти</button>
   </details>`;
 }
 function theoryView(target) {
-  main.innerHTML = head('Теория', 'Все 32 билета. Внутри каждого — три вопроса и практическое задание с кратким разбором.') +
+  main.innerHTML = head('Теория', 'В каждом билете три теоретических вопроса с развёрнутыми ответами и короткими конспектами. Четвёртое задание — кейс с разбором.') +
     `<div class="filter">
       <label class="field search">Поиск по билетам<input id="search" type="search" placeholder="Например, Лурия или горевание"></label>
       <label class="field"><span id="ticket-filter-label">Билет</span><select id="ticket-filter" aria-labelledby="ticket-filter-label"><option value="">Все билеты</option>${Array.from({ length: 32 }, (_, index) => `<option>${index + 1}</option>`).join('')}</select></label>
@@ -416,15 +426,18 @@ function examView() {
         ${CARDS.filter(card => card.id.startsWith(exam.number + '.')).map(card => `<details class="followup" ${exam.open.has(card.id) ? 'open' : ''} data-exam-card="${card.id}">
           <summary>${esc(card.cloze ? card.prompt : 'Практический кейс · ' + card.name)}</summary>
           ${card.cloze ? '' : `<p>${esc(card.prompt)}</p>`}
-          <details ${exam.answers.has(card.id) ? 'open' : ''} data-exam-answer="${card.id}"><summary>Сверить мой ответ</summary>${answer(card)}</details>
+          <details ${exam.answers.has(card.id) ? 'open' : ''} data-exam-answer="${card.id}"><summary>Сверить мой ответ</summary>
+            ${answer(card)}${fullAnswer(card, true)}</details>
         </details>`).join('')}` : '<p class="meta">Выбирай случайный билет, чтобы отработать переключение между темами.</p>'}
     </section>`;
   if (!exam) return;
   document.getElementById('exam-ticket').value = exam.selected ? String(exam.selected) : '';
-  main.querySelectorAll('[data-exam-card], [data-exam-answer]').forEach(details => {
+  const currentExam = exam;
+  main.querySelectorAll('[data-exam-card], [data-exam-answer], [data-exam-full]').forEach(details => {
     details.addEventListener('toggle', () => {
-      const list = details.dataset.examCard ? exam.open : exam.answers;
-      const id = details.dataset.examCard || details.dataset.examAnswer;
+      const { examCard, examAnswer, examFull } = details.dataset;
+      const list = examCard ? currentExam.open : examAnswer ? currentExam.answers : currentExam.fullAnswers;
+      const id = examCard || examAnswer || examFull;
       if (details.open) list.add(id);
       else list.delete(id);
     });
@@ -580,7 +593,7 @@ main.addEventListener('click', event => {
     case 'draw': {
       const chosen = Number(document.getElementById('exam-ticket').value);
       const number = chosen || Math.floor(Math.random() * 32) + 1;
-      exam = { number, selected: chosen, remaining: 720, until: 0, open: new Set(), answers: new Set() };
+      exam = { number, selected: chosen, remaining: 720, until: 0, open: new Set(), answers: new Set(), fullAnswers: new Set() };
       examView();
       break;
     }
