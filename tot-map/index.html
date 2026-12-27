@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#133b35">
+  <title>Телесно-ориентированная терапия · Карта курса</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="course.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Перейти к содержанию</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#map">ТОТ <span>Карта курса</span></a>
+      <nav aria-label="Разделы карты">
+        <a href="#map">Карта</a>
+        <a href="#lessons">Занятия</a>
+        <a href="#theory">Теория</a>
+        <a href="#practice">Упражнения</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <section class="hero" id="map">
+      <p class="eyebrow">Дипломная программа · 7 поток</p>
+      <h1>Телесно-ориентированная терапия</h1>
+      <p class="hero-description">Карта смыслов курса. Выбери ветку, чтобы увидеть, куда ведёт обучение и что изучать на каждом этапе.</p>
+      <div class="course-map" aria-label="Тематические ветки курса">
+        <svg class="branches" viewBox="0 0 960 232" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M264 33H313Q352 33 352 73V86Q352 116 382 116H408 M264 116H408 M264 199H313Q352 199 352 159V146Q352 116 382 116H408 M552 116H578Q608 116 608 86V73Q608 33 647 33H696 M552 116H696 M552 116H578Q608 116 608 146V159Q608 199 647 199H696"/>
+        </svg>
+        <div class="map-side">
+          <a class="node node-foundation" href="#foundation"><strong>Основы</strong><span>Уровни 1–4</span></a>
+          <a class="node node-session" href="#session"><strong>Профессия и сессия</strong><span>Уровни 5–7</span></a>
+          <a class="node node-method" href="#methods"><strong>Методы и техники</strong><span>Уровни 9–11, 13–15</span></a>
+        </div>
+        <div class="map-center"><strong>Карта<br>обучения</strong><span>16 уровней</span></div>
+        <div class="map-side">
+          <a class="node node-practice" href="#supervision"><strong>Практика и супервизия</strong><span>Уровни 8, 12, 16</span></a>
+          <a class="node node-workshop" href="#workshops"><strong>Семинары и разборы</strong><span>Демонстрации, воркшопы</span></a>
+          <a class="node node-route" href="#route"><strong>Старт и аттестация</strong><span>Организация курса</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="directory" id="lessons" aria-labelledby="directory-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="directory-title">Занятия</h2>
+          <p id="directory-description">Вводный модуль и Level 1 разобраны подробно. Для остальных разделов доступно оглавление.</p>
+        </div>
+        <label class="search">Поиск по карте
+          <input id="search" type="search" placeholder="Например, GROW" autocomplete="off" aria-controls="results">
+        </label>
+      </div>
+      <div id="results"></div>
+      <p id="search-status" class="notice" role="status" hidden></p>
+      <noscript>Для поиска и переключения разделов включи JavaScript.</noscript>
+    </section>
+  </main>
+  <footer class="wrap footer"><span>Учебная карта · ТОТ</span><a href="#map">К карте ↑</a></footer>
+</body>
+</html>
