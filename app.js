@@ -98,13 +98,67 @@ function answer(card) {
     ${card.caveat ? `<aside class="note">${ref || esc(card.caveat)}</aside>` : ''}
     <p class="meta">${source(card)}</p>`;
 }
-function fullAnswer(card, inExam = false) {
-  const paragraphs = FULL_ANSWERS[card.id];
+function answerVersions(card, inExam = false) {
+  const paragraphs = SHORT_ANSWERS[card.id];
   if (!paragraphs) return '';
-  return `<details class="full-answer" ${inExam ? `data-exam-full="${card.id}" ${exam.fullAnswers.has(card.id) ? 'open' : ''}` : ''}>
-    <summary>Развёрнутый ответ</summary>
-    <div class="full-answer-text">${paragraphs.map(paragraph => `<p>${esc(paragraph)}</p>`).join('')}</div>
+  const examAttributes = kind => {
+    if (!inExam) return '';
+    const key = card.id + '-' + kind;
+    return `data-exam-version="${key}" ${exam.versions.has(key) ? 'open' : ''}`;
+  };
+  return `<details class="answer-version original-answer" data-original-id="${card.id}" ${examAttributes('original')}>
+    <summary>Полный ответ из методички</summary>
+    <div class="answer-version-body">
+      <p class="meta">Дословный текст PDF. ${source(card)}</p>
+      <div class="actions">
+        <button class="btn light" data-copy-original="${card.id}">Скопировать текст</button>
+        <span class="meta" role="status" data-copy-status></span>
+      </div>
+      <div class="original-pages"></div>
+    </div>
+  </details>
+  <details class="answer-version" ${examAttributes('short')}>
+    <summary>Краткий ответ</summary>
+    <div class="answer-version-body">${paragraphs.map(paragraph => `<p>${esc(paragraph)}</p>`).join('')}</div>
   </details>`;
+}
+
+function originalParagraphs(text) {
+  return text.split(/\n(?:[ \t]*\n|(?=[ \t]{2,}\S)|(?=[ \t]*(?:\d+[.)]|[•–—-])\s*\S))/u)
+    .map(paragraph => paragraph.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .map(paragraph => `<p>${esc(paragraph)}</p>`).join('');
+}
+function originalPage(id, number, text) {
+  const figure = ORIGINAL_FIGURES[number];
+  let content = originalParagraphs(text);
+  if (figure?.card === id) {
+    const lines = text.split('\n');
+    const figureText = figure.transcript || lines.slice(figure.start, figure.end).join('\n');
+    content = originalParagraphs(lines.slice(0, figure.start).join('\n')) +
+      `<figure class="source-figure">
+        <a href="./source-figures/${figure.file}" target="_blank" rel="noopener noreferrer" aria-label="Увеличить: ${esc(figure.caption)}">
+          <img src="./source-figures/${figure.file}" alt="${esc(figure.caption)}" loading="lazy" decoding="async">
+        </a>
+        <figcaption>${esc(figure.caption)} · <a href="./source-figures/${figure.file}" target="_blank" rel="noopener noreferrer">Увеличить</a></figcaption>
+        <details><summary>Текст ${figure.transcript ? 'схемы' : 'таблицы'}</summary><pre tabindex="0" ${figure.transcript ? 'class="diagram-text"' : ''}>${esc(figureText)}</pre></details>
+      </figure>` + originalParagraphs(lines.slice(figure.end).join('\n'));
+  }
+  return `<section class="original-page"><h4>Страница ${number}</h4>${content}</section>`;
+}
+
+async function copyOriginal(control, id) {
+  const status = control.parentElement.querySelector('[data-copy-status]');
+  const text = ORIGINAL_ANSWERS[id].map(([number, pageText]) => {
+    const figure = ORIGINAL_FIGURES[number];
+    return figure?.card === id && figure.transcript ? pageText + '\n\n' + figure.transcript : pageText;
+  }).join('\n\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent = 'Текст скопирован.';
+  } catch {
+    status.textContent = 'Не удалось скопировать автоматически. Текст можно выделить вручную.';
+  }
 }
 function head(title, subtitle) {
   return `<div class="page-head"><h1>${title}</h1><p class="lede">${subtitle}</p></div>`;
@@ -169,14 +223,14 @@ function cardDetails(card) {
   return `<details class="question" id="card-${card.id}">
     <summary>${card.cloze ? 'Вопрос ' + card.id.split('.')[1] : 'Кейс'} · ${esc(card.name)}</summary>
     <p class="prompt">${esc(card.prompt)}</p>
-    ${fullAnswer(card)}
-    ${card.cloze ? '<h3 class="recall-heading">Короткий конспект</h3>' : ''}
+    ${answerVersions(card)}
+    ${card.cloze ? '<h3 class="recall-heading">Тезисы</h3>' : ''}
     ${answer(card)}
     <button class="btn light" data-single="${card.id}">Попробовать по памяти</button>
   </details>`;
 }
 function theoryView(target) {
-  main.innerHTML = head('Теория', 'В каждом билете три теоретических вопроса с развёрнутыми ответами и короткими конспектами. Четвёртое задание — кейс с разбором.') +
+  main.innerHTML = head('Теория', 'У каждого теоретического вопроса есть полный текст из методички, краткий ответ для пересказа и тезисы. Четвёртое задание — кейс с разбором.') +
     `<div class="filter">
       <label class="field search">Поиск по билетам<input id="search" type="search" placeholder="Например, Лурия или горевание"></label>
       <label class="field"><span id="ticket-filter-label">Билет</span><select id="ticket-filter" aria-labelledby="ticket-filter-label"><option value="">Все билеты</option>${Array.from({ length: 32 }, (_, index) => `<option>${index + 1}</option>`).join('')}</select></label>
@@ -427,17 +481,17 @@ function examView() {
           <summary>${esc(card.cloze ? card.prompt : 'Практический кейс · ' + card.name)}</summary>
           ${card.cloze ? '' : `<p>${esc(card.prompt)}</p>`}
           <details ${exam.answers.has(card.id) ? 'open' : ''} data-exam-answer="${card.id}"><summary>Сверить мой ответ</summary>
-            ${answer(card)}${fullAnswer(card, true)}</details>
+            ${answer(card)}${answerVersions(card, true)}</details>
         </details>`).join('')}` : '<p class="meta">Выбирай случайный билет, чтобы отработать переключение между темами.</p>'}
     </section>`;
   if (!exam) return;
   document.getElementById('exam-ticket').value = exam.selected ? String(exam.selected) : '';
   const currentExam = exam;
-  main.querySelectorAll('[data-exam-card], [data-exam-answer], [data-exam-full]').forEach(details => {
+  main.querySelectorAll('[data-exam-card], [data-exam-answer], [data-exam-version]').forEach(details => {
     details.addEventListener('toggle', () => {
-      const { examCard, examAnswer, examFull } = details.dataset;
-      const list = examCard ? currentExam.open : examAnswer ? currentExam.answers : currentExam.fullAnswers;
-      const id = examCard || examAnswer || examFull;
+      const { examCard, examAnswer, examVersion } = details.dataset;
+      const list = examCard ? currentExam.open : examAnswer ? currentExam.answers : currentExam.versions;
+      const id = examCard || examAnswer || examVersion;
       if (details.open) list.add(id);
       else list.delete(id);
     });
@@ -537,10 +591,20 @@ function go(page) {
   else location.hash = page;
 }
 
+main.addEventListener('toggle', event => {
+  const details = event.target;
+  if (!details.open || !details.dataset.originalId) return;
+  const pages = details.querySelector('.original-pages');
+  if (pages.childElementCount) return;
+  const id = details.dataset.originalId;
+  pages.innerHTML = ORIGINAL_ANSWERS[id].map(([number, text]) => originalPage(id, number, text)).join('');
+}, true);
+
 main.addEventListener('click', event => {
   const control = event.target.closest('button, a[data-action]');
   if (!control) return;
-  const { action, start, single, rating, order: orderIndex, move, step } = control.dataset;
+  const { action, start, single, rating, order: orderIndex, move, step, copyOriginal: copiedId } = control.dataset;
+  if (copiedId) copyOriginal(control, copiedId);
   if (start) startPractice(start);
   if (single) startSession([byId.get(single)], 'recall');
   if (rating) nextCard(rating);
@@ -593,7 +657,7 @@ main.addEventListener('click', event => {
     case 'draw': {
       const chosen = Number(document.getElementById('exam-ticket').value);
       const number = chosen || Math.floor(Math.random() * 32) + 1;
-      exam = { number, selected: chosen, remaining: 720, until: 0, open: new Set(), answers: new Set(), fullAnswers: new Set() };
+      exam = { number, selected: chosen, remaining: 720, until: 0, open: new Set(), answers: new Set(), versions: new Set() };
       examView();
       break;
     }
